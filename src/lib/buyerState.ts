@@ -4,7 +4,7 @@
 // are not counted as fresh prospects and are excluded from remarketing → saves
 // ad spend. The cookie is only a hint for ad logic; downloads are still
 // protected server-side by signed tokens.
-import { getIndividualProducts } from './products';
+import { getIndividualProducts, getProductBySlug, resolveSlug } from './products';
 
 export function getBuyerSlugs(): string[] {
   if (typeof document === 'undefined') return [];
@@ -17,14 +17,28 @@ export function getBuyerSlugs(): string[] {
   } catch { return []; }
 }
 
-export function hasBought(slug: string): boolean {
-  const s = getBuyerSlugs();
-  if (slug === 'sunyl') slug = 'lifegroup';
-  return s.includes(slug) || s.includes('bundle');
+/**
+ * The buyer cookie lists the slugs this device bought. Expand it with whatever a
+ * purchase unlocked: a HISTORICAL bundle purchase covers the products the bundle
+ * contained (Fundamentals + the discontinued packs) — NOT the v7 curricula, which
+ * are different products and still need to be advertised to that buyer.
+ */
+function ownedSet(): Set<string> {
+  const out = new Set<string>();
+  for (const raw of getBuyerSlugs()) {
+    const slug = resolveSlug(raw) || raw;      // legacy alias 'sunyl' → 'lifegroup'
+    out.add(slug);
+    getProductBySlug(slug)?.includes?.forEach(i => out.add(i));
+  }
+  return out;
 }
 
-/** Bought every individual product (or the bundle) → nothing left to advertise. */
+export function hasBought(slug: string): boolean {
+  return ownedSet().has(resolveSlug(slug) || slug);
+}
+
+/** Bought every ACTIVE product → nothing left to advertise. */
 export function boughtEverything(): boolean {
-  const s = getBuyerSlugs();
-  return s.includes('bundle') || getIndividualProducts().every(p => s.includes(p.slug));
+  const s = ownedSet();
+  return getIndividualProducts().every(p => s.has(p.slug));
 }
