@@ -38,9 +38,28 @@ const nextConfig = {
       { source: '/api/:path*', headers: [{ key: 'Cache-Control', value: 'no-store' }] },
     ];
   },
-  // v5: SUNYL is the same product as Lifegroup Essentials — keep old links/ads alive.
+  // v7: discontinued products. Old links, ads, bookmarks and affiliate links must never
+  // show outdated product pages. Query strings (utm_*, gclid, fbclid, ttclid, ref) are
+  // forwarded automatically, so ad attribution survives the redirect.
+  //   • Lifegroup (+ its old SUNYL alias) → New Believers Curriculum   (permanent)
+  //   • Encounter                         → Maturing Believers Curriculum (permanent)
+  //   • SOL 1, 2 & 3                      → Multiplying Believers Curriculum (permanent)
+  //   • Pre-Encounter, Post-Encounter, Bundle have NO replacement product → the main
+  //     checkout (temporary 307, so a future successor can be pointed at later).
+  // Direct (single-hop) redirects only — no chains.
   async redirects() {
-    return [{ source: '/products/sunyl', destination: '/products/lifegroup', permanent: true }];
+    const NEW = '/products/';
+    const perm = (source, destination) => ({ source, destination, permanent: true });
+    const temp = (source, destination) => ({ source, destination, permanent: false });
+    return [
+      perm('/products/lifegroup',       NEW + 'new-believers-curriculum'),
+      perm('/products/sunyl',           NEW + 'new-believers-curriculum'),
+      perm('/products/encounter',       NEW + 'maturing-believers-curriculum'),
+      perm('/products/sol',             NEW + 'multiplying-believers-curriculum'),
+      temp('/products/pre-encounter',   '/checkout'),
+      temp('/products/post-encounter',  '/checkout'),
+      temp('/products/bundle',          '/checkout'),
+    ];
   },
   experimental: {
     // v5: make sure the OCR engine + BOTH language models are shipped inside the
