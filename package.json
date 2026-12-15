@@ -1,6 +1,6 @@
 {
-  "name": "ministry-checkout-v6",
-  "version": "6.0.0",
+  "name": "ministry-checkout-v7",
+  "version": "7.0.0",
   "private": true,
   "scripts": {
     "dev": "next dev",
@@ -8,7 +8,8 @@
     "start": "next start",
     "lint": "next lint",
     "test:receipts": "tsx tests/verify.test.ts",
-    "test:v6": "tsx tests/v6.test.ts"
+    "test:v6": "tsx tests/v6.test.ts",
+    "test:v7": "tsx tests/v7.test.ts"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.45.4",
