@@ -1,5 +1,5 @@
 'use client';
-// src/components/GoogleTag.tsx — v5
+// src/components/GoogleTag.tsx — v7 (buyer-suppression list now derived from the registry)
 // Google tag (gtag.js) for Google Ads account AW-18516168856 — installed ONCE,
 // globally from the root layout (Google: "don't add more than one Google tag
 // per page"). Matches the snippet from Google Ads ("Google tag.md") and adds:
@@ -8,6 +8,12 @@
 //   • Buyer suppression — if this device already bought EVERYTHING, ad
 //     personalisation signals are switched off so Google stops spending on them.
 import Script from 'next/script';
+import { PRODUCTS, getProductBySlug } from '@/lib/products';
+
+// v7: derived from the registry (never hard-coded) — the ACTIVE catalog, plus what a
+// historical bundle purchase covered.
+const ACTIVE_SLUGS = PRODUCTS.map(p => p.slug);
+const BUNDLE_COVERS = getProductBySlug('bundle')?.includes || [];
 
 export const GOOGLE_ADS_ID = process.env.NEXT_PUBLIC_GOOGLE_ADS_ID || 'AW-18516168856';
 
@@ -35,7 +41,8 @@ export default function GoogleTag() {
           if (m) {
             var b64 = decodeURIComponent(m[1]).split('.')[0].replace(/-/g,'+').replace(/_/g,'/');
             var s = JSON.parse(atob(b64 + '='.repeat((4 - b64.length % 4) % 4))).s || [];
-            if (s.indexOf('bundle') > -1 || ['fundamentals','pre-encounter','lifegroup','encounter','post-encounter','sol'].every(function(x){return s.indexOf(x) > -1;})) {
+            if (s.indexOf('bundle') > -1) s = s.concat(${JSON.stringify(BUNDLE_COVERS)});
+            if (${JSON.stringify(ACTIVE_SLUGS)}.every(function(x){return s.indexOf(x) > -1;})) {
               cfg.allow_ad_personalization_signals = false;
             }
           }
