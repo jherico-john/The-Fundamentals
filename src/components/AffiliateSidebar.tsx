@@ -165,8 +165,10 @@ function ProductCard({ product, mobile, name, onGenerate, aff, copied, busy }: {
             <p className="text-gray-400 text-xs leading-snug truncate">{product.tagline}</p>
             <div className="flex items-center gap-2 mt-1.5">
               <span className="text-[var(--green)] font-bold text-xs">₱{product.price.toLocaleString()}</span>
-              <span className="text-gray-600 text-[10px]">·</span>
-              <span className="text-gray-500 text-[10px]">{product.lessons} lessons</span>
+              {product.lessons > 0 && <>
+                <span className="text-gray-600 text-[10px]">·</span>
+                <span className="text-gray-500 text-[10px]">{product.lessons} lessons</span>
+              </>}
             </div>
           </div>
         </div>
