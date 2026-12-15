@@ -19,7 +19,7 @@ export type ReceiptErrorCode =
   | 'DUPLICATE_REFERENCE' | 'DUPLICATE_IMAGE'
   | 'RECEIPT_TOO_OLD' | 'RECEIPT_FUTURE_DATE'
   | 'EDITED_IMAGE' | 'UNSTABLE_TEXT' | 'WRONG_PRODUCT_PRICE'
-  | 'UNKNOWN_PRODUCT' | 'SERVER_ERROR';
+  | 'UNKNOWN_PRODUCT' | 'PRODUCT_DISCONTINUED' | 'SERVER_ERROR';
 
 export interface ReceiptError {
   code: ReceiptErrorCode;
@@ -130,6 +130,12 @@ export function buildError(code: ReceiptErrorCode, c: ErrCtx = {}): ReceiptError
     case 'WRONG_PRODUCT_PRICE':
       return { ...base, title: 'Price mismatch', retryable: false,
         message: 'The amount does not match this product.', fixes: ['Check the price on this page and pay that amount.'] };
+    case 'PRODUCT_DISCONTINUED':
+      // v7: a stale tab / old link tried to buy a retired product. Nothing is charged
+      // or recorded; point the customer at the current catalog.
+      return { ...base, title: 'This product is no longer available', retryable: false,
+        message: 'This material has been replaced by our new original curriculum. Your receipt was not used.',
+        fixes: ['Open the current product page and upload your receipt there.', `Already paid for this item? Email ${mail} with your reference number.`] };
     case 'UNKNOWN_PRODUCT':
       return { ...base, title: 'Unknown product', retryable: false,
         message: 'This purchase page is not recognised.', fixes: ['Go back and open the product page again.'] };
