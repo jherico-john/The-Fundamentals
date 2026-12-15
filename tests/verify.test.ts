@@ -14,10 +14,14 @@ const ok = (name: string, cond: boolean, extra = '') => { cond ? pass++ : failN+
 
 // unit: threshold windows (the user's own examples)
 console.log('\n[price thresholds]');
-const expectRound: Record<number, number> = { 397: 400, 297: 300, 997: 1000, 697: 700, 497: 500, 597: 600, 1597: 1600, 1997: 2000, 2997: 3000 };
+const expectRound: Record<number, number> = { 797: 800, 397: 400, 297: 300, 997: 1000, 697: 700, 497: 500, 597: 600, 1597: 1600, 1997: 2000, 2997: 3000 };
 for (const [p, r] of Object.entries(expectRound)) ok(`nearestRound(${p}) = ${r}`, nearestRound(+p) === r);
 const prices = PRODUCTS.map(p => ({ slug: p.slug, price: p.price }));
-ok('no catalog window overlaps', findPriceCollisions(prices, 5).length === 0, findPriceCollisions(prices, 5).join('; '));
+// v7: Fundamentals and New Believers share ₱597 by design → compare DISTINCT price points.
+const distinct = Array.from(new Map(prices.map(p => [p.price, p])).values());
+ok('no catalog window overlaps (distinct price points)', findPriceCollisions(distinct, 5).length === 0, findPriceCollisions(distinct, 5).join('; '));
+ok('v7 windows: 597→[592-625] · 797→[792-825] · 997→[992-1025]',
+  [597, 797, 997].every((pr, i) => { const w = getPriceWindow(pr, 5); return w.min === [592, 792, 992][i] && w.max === [625, 825, 1025][i]; }));
 console.log('  windows:', PRODUCTS.map(p => `${p.slug} ${p.price}→[${getPriceWindow(p.price, 5).min}-${getPriceWindow(p.price, 5).max}]`).join('  '));
 
 const cases: { file: string; slug: string; price: number; channel: string; paid: number }[] = [
@@ -87,6 +91,21 @@ const base = { testMode: false, priceTolerance: 5, maxAgeDays: 100000, persist: 
   ok('₱400 receipt vs ₱397 product → accepted (round-up)', r.valid);
   r = await fresh('gotyme_597_fee9.png', 'fundamentals', 597);
   ok('GoTyme ₱597 + ₱9 fee → accepted for ₱597', r.valid);
+
+  // ── v7: the three curricula — verification must use each product's own catalog price ──
+  console.log('\n[v7 amount rules — New ₱597 · Maturing ₱797 · Multiplying ₱997]');
+  r = await fresh('bdo_597.png', 'new-believers-curriculum', 597);
+  ok('₱597 receipt → New Believers ₱597 accepted', r.valid, r.valid ? '' : r.error.code);
+  r = await fresh('bdo_597.png', 'maturing-believers-curriculum', 797);
+  ok('₱597 receipt vs Maturing ₱797 → AMOUNT_SHORT', !r.valid && r.error.code === 'AMOUNT_SHORT', r.valid ? 'ACCEPTED (bad)' : r.error.code);
+  r = await fresh('bdo_597.png', 'multiplying-believers-curriculum', 997);
+  ok('₱597 receipt vs Multiplying ₱997 → AMOUNT_SHORT', !r.valid && r.error.code === 'AMOUNT_SHORT', r.valid ? 'ACCEPTED (bad)' : r.error.code);
+  r = await fresh('maya_997_sent_via.png', 'multiplying-believers-curriculum', 997);
+  ok('₱997 receipt → Multiplying Believers ₱997 accepted', r.valid, r.valid ? '' : r.error.code);
+  r = await fresh('maya_997_sent_via.png', 'maturing-believers-curriculum', 797);
+  ok('₱997 receipt vs Maturing ₱797 → AMOUNT_OVER (cannot buy Stage 2 with a Stage 3 receipt)', !r.valid && r.error.code === 'AMOUNT_OVER', r.valid ? 'ACCEPTED (bad)' : r.error.code);
+  r = await fresh('bdo_597.png', 'new-believers-curriculum', 597);
+  ok('₱597 receipt vs New Believers ₱597 still passes on a fresh DB (no cross-test state)', r.valid, r.valid ? '' : r.error.code);
 
   console.log('\n[recipient check]');
   process.env.PAYMENT_DEST_TOKENS = '8888,SOMEONEELSE,09170000000';
