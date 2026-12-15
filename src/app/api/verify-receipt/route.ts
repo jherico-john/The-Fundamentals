@@ -1,4 +1,4 @@
-// src/app/api/verify-receipt/route.ts — v6
+// src/app/api/verify-receipt/route.ts — v7
 import { NextRequest, NextResponse } from 'next/server';
 import { verifyReceipt } from '@/lib/receiptVerifier';
 import { buildError } from '@/lib/receiptErrors';
@@ -6,7 +6,7 @@ import {
   issueDownloadToken, signPurchaseCookie, PURCHASE_COOKIE, purchaseCookieOpts,
   verifyCustomerSession, CUST_COOKIE, BUYER_COOKIE, readBuyerCookie, signBuyerCookie, buyerCookieOpts,
 } from '@/lib/tokens';
-import { getProductBySlug, getCatalogPrice, getUnlockedSlugs, getDownloadPageUrl, resolveSlug } from '@/lib/products';
+import { getActiveProductBySlug, getCatalogPrice, getUnlockedSlugs, getDownloadPageUrl, resolveSlug } from '@/lib/products';
 import { customerHasPurchases } from '@/lib/supabase';
 import { parseAttrCookie, ATTR_COOKIE } from '@/lib/adAttribution';
 import { safeExternalUrl } from '@/lib/safeUrl';
@@ -56,9 +56,13 @@ export async function POST(req: NextRequest) {
 
     // The SERVER decides the product and price — never the browser.
     const slug = resolveSlug(rawSlug);
-    const product = slug ? getProductBySlug(slug) : undefined;
-    const price = slug ? getCatalogPrice(slug) : null;
-    if (!slug || !product || !price) return errorResponse('UNKNOWN_PRODUCT', 400);
+    if (!slug) return errorResponse('UNKNOWN_PRODUCT', 400);
+    // v7: discontinued products are recognised (so the customer gets a clear message)
+    // but can never be purchased — the check happens BEFORE any OCR or DB write.
+    const product = getActiveProductBySlug(slug);
+    if (!product) return errorResponse('PRODUCT_DISCONTINUED', 410);
+    const price = getCatalogPrice(slug);
+    if (!price) return errorResponse('UNKNOWN_PRODUCT', 400);
 
     const buf = Buffer.from(await file.arrayBuffer());
     if (!looksLikeImage(buf)) return errorResponse('BAD_FILE_TYPE', 400);
