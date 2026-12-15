@@ -20,6 +20,10 @@
 //
 //   397 → [397, 425]   297 → [297, 325]   597 → [597, 625]
 //   697 → [697, 725]   997 → [997, 1025]  1997 → [1997, 2025]   2997 → [2997, 3025]
+//   v7 catalog:  597 → [597, 625]   797 → [797, 825]   997 → [997, 1025]
+//   (Fundamentals and New Believers share ₱597 on purpose; the product is always chosen
+//    by the page/slug on the SERVER, never inferred from the amount, so a shared price
+//    point is harmless — receipts are single-use via reference + image-hash checks.)
 //
 // With the default 25 ceiling, no two catalog prices ever overlap, and
 // `findPriceCollisions()` is run on boot/test to prove it.
