@@ -31,10 +31,13 @@ console.log('\n[rate limiter]');
   ok('other keys unaffected', rateLimit('other:' + Math.random(), 5, 60).ok);
 }
 
-console.log('\n[v6 catalog]');
+console.log('\n[v6 catalog — legacy records must still resolve for history]');
 ok('Post-Encounter = ₱497', getProductBySlug('post-encounter')!.price === 497);
 ok('SOL 1, 2 & 3 = ₱1,597', getProductBySlug('sol')!.price === 1597 && getProductBySlug('sol')!.name === 'SOL 1, 2 & 3');
-ok('price windows still never overlap', findPriceCollisions(PRODUCTS.map(p => ({ slug: p.slug, price: p.price })), 5).length === 0);
+// v7: Fundamentals and New Believers intentionally share ₱597 (product is chosen by slug on the
+// server, never inferred from the amount) — so overlap is checked between DISTINCT price points.
+const distinctPrices = Array.from(new Map(PRODUCTS.map(p => [p.price, { slug: p.slug, price: p.price }])).values());
+ok('price windows still never overlap (distinct price points)', findPriceCollisions(distinctPrices, 5).length === 0);
 const w = getPriceWindow(497, 5), w2 = getPriceWindow(1597, 5);
 ok('497 accepts 492–525 · 1597 accepts 1592–1625', w.min === 492 && w.max === 525 && w2.min === 1592 && w2.max === 1625, `${w.min}-${w.max} / ${w2.min}-${w2.max}`);
 ok('server-only DOWNLOAD_PAGE_URL_* wins over NEXT_PUBLIC_*', (() => {
