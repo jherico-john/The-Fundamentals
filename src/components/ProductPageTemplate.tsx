@@ -1,7 +1,9 @@
 'use client';
-// ProductPageTemplate — v6
-// Shared checkout page for all non-Fundamentals products (Lifegroup, Pre-Encounter,
-// Encounter, Post-Encounter, SOL 1, 2 & 3, All-in-One Bundle).
+// ProductPageTemplate — v7
+// Shared checkout page for the three v7 curricula (New Believers, Maturing Believers,
+// Multiplying Believers). Fundamentals has its own page at /checkout.
+// v7: the discontinued products and the All-in-One Bundle are gone, so the bundle
+// countdown / "Includes" branches were removed.
 //
 // v6: payment-only checkout. "What's Inside" and the testimonials are removed (the
 // funnel page already shows them). Section order: title & description → video →
@@ -9,18 +11,18 @@
 // having a problem. See CheckoutFlow.
 // UNCHANGED: Meta Lead + TikTok ViewContent + Google Ads view-content events.
 
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import NavBar from '@/components/NavBar';
 import CheckoutFlow from '@/components/CheckoutFlow';
 import SiteFooter from '@/components/SiteFooter';
 import { useGoogleAds } from '@/lib/useGoogleAds';
-import { BUNDLE_OFFER_ENDS, getIndividualProducts, type ProductSlug } from '@/lib/products';
+import { type ActiveSlug } from '@/lib/products';
 import { useMetaPixel } from '@/lib/useMetaPixel';
 import { useTikTokPixel } from '@/lib/useTikTokPixel';
 
 export interface ProductConfig {
-  /** Must match the env var suffix and products.ts slug */
-  slug: Exclude<ProductSlug, 'fundamentals'>;
+  /** Must match a products.ts ACTIVE slug (never a legacy one) */
+  slug: Exclude<ActiveSlug, 'fundamentals'>;
   name: string;
   tagline: string;
   description: string;
@@ -37,23 +39,6 @@ export default function ProductPageTemplate({ config }: { config: ProductConfig 
   const pixel  = useMetaPixel();
   const tiktok = useTikTokPixel();
   const google = useGoogleAds();
-  const isBundle = config.slug === 'bundle';
-  const included = isBundle ? getIndividualProducts() : [];
-  const [left, setLeft] = useState<string>('');
-
-  // Limited-time countdown (bundle only, when NEXT_PUBLIC_BUNDLE_OFFER_ENDS is set)
-  useEffect(() => {
-    if (!isBundle || !BUNDLE_OFFER_ENDS) return;
-    const end = Date.parse(BUNDLE_OFFER_ENDS);
-    if (!Number.isFinite(end)) return;
-    const tick = () => {
-      const ms = end - Date.now();
-      if (ms <= 0) { setLeft('Offer ended'); return; }
-      const d = Math.floor(ms / 864e5), h = Math.floor(ms / 36e5) % 24, m = Math.floor(ms / 6e4) % 60;
-      setLeft(`${d}d ${h}h ${m}m left`);
-    };
-    tick(); const t = setInterval(tick, 30000); return () => clearInterval(t);
-  }, [isBundle]);
 
   // Fire Meta Lead + TikTok ViewContent + Google view-content when any product's
   // checkout page loads. config.name and config.price are dynamic per product.
@@ -87,9 +72,7 @@ export default function ProductPageTemplate({ config }: { config: ProductConfig 
           price={config.price}
           originalPrice={config.originalPrice}
           coverImage={config.coverImage}
-          summary={config.summary || (isBundle ? `Instant digital download · ${included.length} complete packs` : undefined)}
-          includedNames={isBundle ? included.map(p => p.name) : undefined}
-          badge={isBundle ? `Limited-time launch price${left ? ' · ' + left : ''}` : undefined}
+          summary={config.summary}
         />
 
         <SiteFooter pageName={config.name} />
