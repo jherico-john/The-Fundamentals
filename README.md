@@ -1,5 +1,7 @@
-# Ministry Checkout v6
+# Ministry Checkout v7
 
+> **v7** — product curriculum rebrand: Lifegroup / Encounter / SOL (and Pre-/Post-Encounter, Bundle) are discontinued and replaced by the New Believers ₱597, Maturing Believers ₱797 and Multiplying Believers ₱997 curricula; 16 Fundamentals unchanged. See **CHANGELOG-v7.md**.
+>
 > **v5** — hybrid payments (GCash + banks/e-wallets via InstaPay), 6 products + bundle, Google Ads + Meta + TikTok, customer account panel. See **CHANGELOG-v5.md** for the full requirement map, new env vars and the Supabase upgrade step (**run `supabase/schema.sql` in the SQL editor before deploying**).
 
 # Ministry Checkout v3 — GCash Receipt Verification System
